@@ -1,40 +1,48 @@
 import express from "express";
 import cors from "cors";
-import fetch from "node-fetch";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const app = express();
-app.use(express.json());
 
+// --- CORS (abierto para pruebas)
 app.use(cors({
-  origin: ["http://localhost:5500"],
-  methods: ["POST"],
+  origin: "*",
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-const N8N_WEBHOOK =
-  "https://primary-production-aa252.up.railway.app/webhook/afk-chat";
+app.use(express.json());
 
-app.post("/api/chat", async (req, res) => {
+// --- Health check
+app.get("/", (req, res) => {
+  res.json({ status: "AFK Chat API running ✅" });
+});
+
+// --- Chat endpoint
+app.post("/chat", async (req, res) => {
   try {
-    const r = await fetch(N8N_WEBHOOK, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req.body),
-    });
+    const { message, sessionId } = req.body;
 
-    const text = await r.text();
-    res.status(r.status).send(text);
+    if (!message) {
+      return res.status(400).json({ error: "message is required" });
+    }
+
+    // RESPUESTA MOCK (por ahora)
+    res.json({
+      reply: `Recibí tu mensaje: "${message}"`,
+      sessionId
+    });
 
   } catch (err) {
-    console.error("Proxy error:", err);
-    res.status(500).json({
-      error: "proxy_error",
-      detail: String(err),
-    });
+    console.error("Chat error:", err);
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
-app.get("/health", (_, res) => res.send("ok"));
-
-app.listen(process.env.PORT || 3000, () =>
-  console.log("AFK Chat API online")
-);
+// --- Port
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`🚀 AFK Chat API listening on port ${PORT}`);
+});
